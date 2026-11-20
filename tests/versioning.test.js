@@ -25,6 +25,14 @@ test('versões: os ícones usam a APP_VERSION como cache-busting', () => {
   const iconVersions = [...new Set([...html.matchAll(/icon-(?:192|512)\.png\?v=([\d.]+)/g)].map((m) => m[1]))];
   assert.ok(iconVersions.length > 0, 'os ícones devem ter ?v=');
   assert.deepEqual(iconVersions, [appVersion], 'o ?v= dos ícones deve ser igual à APP_VERSION');
+
+  // js/faturas-data.js também é asset versionado: ?v= velho serve dado velho do cache
+  const dataVersions = [...new Set([...html.matchAll(/faturas-data\.js\?v=([\d.]+)/g)].map((m) => m[1]))];
+  assert.deepEqual(dataVersions, [appVersion], 'o ?v= do faturas-data.js deve seguir a APP_VERSION');
+});
+
+test('service worker: precache inclui o script de dados das faturas', () => {
+  assert.match(sw, /'\.\/js\/faturas-data\.js'/, 'sem precache o app abre vazio offline');
 });
 
 test('manifest: tema, escopo e ícones coerentes com o index.html', () => {

@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Faturas"/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="favicon.ico"/>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.7.2"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.8.0"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -351,8 +351,9 @@ select option{background:#0f172a;color:#f8fafc;padding:8px}
 .medit-row{display:grid;grid-template-columns:1fr 130px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06)}
 .row-rep-btn{
   background:rgba(56,189,248,0.14);color:var(--accent);border:1px solid rgba(56,189,248,0.4);
-  border-radius:var(--r-sm);padding:2px 7px;font-size:11px;font-weight:700;cursor:pointer;
+  border-radius:var(--r-sm);padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;
   transition:all .15s ease;display:inline-flex;align-items:center;gap:4px;touch-action:manipulation;
+  font-family:inherit;line-height:1.2;
 }
 .row-rep-btn:hover{background:rgba(56,189,248,0.25);border-color:var(--accent);color:#fff;transform:translateY(-1px)}
 .row-rep-done{
@@ -361,7 +362,7 @@ select option{background:#0f172a;color:#f8fafc;padding:8px}
 }
 .medit-row:last-child{border-bottom:none}
 .medit-row input[type=text],.medit-row input[type=number]{padding:6px 8px;font-size:14px;text-align:right;min-height:44px}
-.medit-row .desc-txt{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.medit-row .desc-txt{font-size:13px;color:var(--text);display:block;overflow-wrap:anywhere;line-height:1.35}
 .medit-row.deleted{opacity:.5}
 .medit-row.deleted .desc-txt{text-decoration:line-through;color:var(--muted)}
 .medit-row.deleted .medit-input-wrap{opacity:.5}
@@ -1152,6 +1153,23 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
 @media(prefers-reduced-motion:reduce){
   .mc,.hero,.btn,.icon-btn,.tbtn{transition:none!important}
 }
+
+/* ── Desktop largo (≥1024px) ──────────────────────────────────
+   Em 1440px a coluna de 920px deixava ~500px de margem morta e a lista
+   de faturas exigia muita rolagem. Aproveita a largura sem mexer no
+   layout do celular. */
+@media(min-width:1024px){
+  #faturasList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  #faturasList .mc{margin-bottom:0}
+  #faturasList .mc-group-title,
+  #faturasList .empty,
+  #faturasList .infobox{grid-column:1/-1;margin-top:0}
+}
+@media(min-width:1280px){
+  .wrap{max-width:1180px}
+  /* Formulário não ganha nada com 1180px: os inputs ficariam com ~560px de largura */
+  #tab-calc,#tab-cfg{max-width:960px;margin-left:auto;margin-right:auto}
+}
 </style>
 <link rel="stylesheet" href="./nexo-theme.css">
 </head>
@@ -1161,7 +1179,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
 <header class="appbar">
   <div class="appbar-inner">
     <div class="brand">
-      <img src="./icon-192.png?v=4.7.2" alt="" class="brand-logo"/>
+      <img src="./icon-192.png?v=4.8.0" alt="" class="brand-logo"/>
       <div class="brand-text">
         <strong>Faturas</strong>
         <span>Matheus &amp; Scarlet</span>
@@ -1514,7 +1532,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
     <div class="card">
       <div class="ctitle">ℹ️ Sobre este app</div>
       <div class="api-box" style="margin-top:8px">
-        <div class="api-row"><span>Versão do app</span><span id="aboutVersion">4.7.2</span></div>
+        <div class="api-row"><span>Versão do app</span><span id="aboutVersion">4.8.0</span></div>
         <div class="api-row"><span>Cache do Service Worker</span><span id="aboutCache">—</span></div>
         <div class="api-row"><span>Última sincronização</span><span id="aboutLastSync">—</span></div>
         <div class="api-row"><span>API conectada</span><span id="aboutApi">não verificada</span></div>
@@ -1582,7 +1600,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
   </div>
 </div>
 
-<script src="js/faturas-data.js?v=4.5.1"></script>
+<script src="js/faturas-data.js?v=4.8.0"></script>
 <script>
 /* ═══════════════════════════════════════════════
    MESES — índice = mês da FATURA (quando é paga)
@@ -1792,8 +1810,8 @@ var modalMode='add';
 var modalMonthIdx=1; // padrão = fatura Out/2026
 
 /* ── Estado da modernização v4 ── */
-var APP_VERSION='4.7.2';
-var SW_CACHE_NAME='faturas-pwa-v36'; // manter em sincronia com o CACHE_NAME do sw.js
+var APP_VERSION='4.8.0';
+var SW_CACHE_NAME='faturas-pwa-v37'; // manter em sincronia com o CACHE_NAME do sw.js
 var privacyOn=false;
 var faturasFilter='todas';
 var _pMonthUserSet=false; // true depois que o usuário escolhe a fatura inicial na calculadora
@@ -4263,6 +4281,9 @@ function openEditMonthModal(mIdx){
       } else {
         repBtn = '<button type="button" class="row-rep-btn" onclick="openReplicateModal('+i+', '+mIdx+')" title="Replicar nos meses subsequentes até '+instInfo.total+'/'+instInfo.total+'">🔁 Replicar até '+instInfo.total+'/'+instInfo.total+'</button>';
       }
+    } else if(instInfo.isInstallment){
+      // Última parcela (ex.: 4/4): não há o que replicar — abrir a prévia só daria erro.
+      repBtn = '';
     } else {
       repBtn = '<button type="button" class="row-rep-btn" style="background:rgba(255,255,255,0.06);color:var(--muted);border-color:var(--border);font-weight:500;font-size:10.5px" onclick="openReplicateModal('+i+', '+mIdx+')" title="Replicar este lançamento nos meses subsequentes">🔁 Replicar…</button>';
     }
@@ -4674,6 +4695,18 @@ function delExtra(idx){
 ═══════════════════════════════════════════════ */
 var _activeRepData = null;
 
+/* Teto de parcelas criadas numa única replicação.
+   O atributo max="60" do input não segura digitação/colagem: sem este clamp,
+   digitar "999" criava ~995 lançamentos de uma vez e travava o aparelho. */
+var REP_MAX_TOTAL = 60;
+function clampRepTotal(raw, currentN){
+  var n = parseInt(raw, 10);
+  if(!(n >= 1)) n = currentN + 1;
+  if(n > REP_MAX_TOTAL) n = REP_MAX_TOTAL;
+  if(n < currentN + 1) n = currentN + 1;
+  return n;
+}
+
 /* Reconstrói a descrição com o número da próxima parcela preservando formatação (ex: 1/10 -> 2/10, 01/10 -> 02/10) */
 function buildNextInstallmentDesc(originalDesc, nextCur, total){
   var str = String(originalDesc || '').trim();
@@ -4750,10 +4783,11 @@ function openReplicateModal(rowIdx, mIdx){
 function updateRepPreview(){
   if(!_activeRepData) return;
   var repTotInp = document.getElementById('repTotalN');
-  var totalN = (repTotInp && repTotInp.value) ? parseInt(repTotInp.value) : (_activeRepData && _activeRepData.info.isInstallment ? _activeRepData.info.total : 10);
   var repVInp = document.getElementById('repValInput');
-  var val = (repVInp && repVInp.value) ? parseNum(repVInp.value) : (_activeRepData ? _activeRepData.val : 0);
   var currentN = _activeRepData.currentN;
+  var totalN = clampRepTotal(repTotInp ? repTotInp.value : null, currentN);
+  if(repTotInp && String(totalN) !== String(repTotInp.value)) repTotInp.value = totalN;
+  var val = (repVInp && repVInp.value) ? parseNum(repVInp.value) : (_activeRepData ? _activeRepData.val : 0);
   var mIdx = _activeRepData.mIdx;
   var desc = _activeRepData.desc;
   var btn = document.getElementById('btnConfirmReplicate');
@@ -4810,10 +4844,10 @@ function updateRepPreview(){
 function commitReplication(){
   if(!_activeRepData) return;
   var repTotInp = document.getElementById('repTotalN');
-  var totalN = (repTotInp && repTotInp.value) ? parseInt(repTotInp.value) : (_activeRepData && _activeRepData.info.isInstallment ? _activeRepData.info.total : 10);
   var repVInp = document.getElementById('repValInput');
-  var val = (repVInp && repVInp.value) ? parseNum(repVInp.value) : (_activeRepData ? _activeRepData.val : 0);
   var currentN = _activeRepData.currentN;
+  var totalN = clampRepTotal(repTotInp ? repTotInp.value : null, currentN);
+  var val = (repVInp && repVInp.value) ? parseNum(repVInp.value) : (_activeRepData ? _activeRepData.val : 0);
   var mIdx = _activeRepData.mIdx;
   var desc = _activeRepData.desc;
 
@@ -4864,7 +4898,8 @@ function commitReplication(){
   if(typeof renderGastosView === 'function') renderGastosView();
 
   var lastMonthName = MNS[maxTargetMonth] || ('Mês ' + (maxTargetMonth + 1));
-  showToast('🎉 ' + createdCount + ' parcelas de "' + esc(cleanItemName) + '" replicadas com sucesso até ' + lastMonthName + ' (' + totalN + '/' + totalN + ')!');
+  // showToast usa textContent: escapar aqui mostraria "&amp;" na tela
+  showToast('🎉 ' + createdCount + ' parcelas de "' + cleanItemName + '" replicadas com sucesso até ' + lastMonthName + ' (' + totalN + '/' + totalN + ')!');
 }
 
 function closeRepModal(){
@@ -5618,7 +5653,9 @@ function calculate(skipHist){
 
   var opts=[],best=null,bestScore=Infinity;
   for(var n=1;n<=maxN;n++){
-    var r=npv(cashRaw,instTotal,n,ar);
+    // base = preço à vista COM desconto: é o fluxo que o parcelamento evita hoje.
+    // Usar cashRaw inflava o "Ganho inv." pelo valor do desconto e contradizia o veredito.
+    var r=npv(cashPrice,instTotal,n,ar);
     var iMi=miles(instTotal), iMiV=useMiles?milesVal(iMi):0;
     var netC=r.pv-iMiV, canAff=r.per<=avail;
     var opt={n:n,per:r.per,gain:r.gain,iMi:iMi,iMiV:iMiV,net:netC,canAff:canAff};
@@ -6587,7 +6624,8 @@ function renderAnualChart(data){
     svg += '<g style="cursor:pointer" onclick="setGastosMonthFilter(\'' + m.mIdx + '\')">';
     svg += '<title>' + m.name + ': ' + fmtBRL(m.total) + ' (' + m.status + ') - ' + m.milhas + ' mi - Clique para filtrar</title>';
     svg += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) + '" rx="5" ry="5" fill="' + color + '"' + strokeAttr + '/>';
-    svg += '<text x="' + cx.toFixed(1) + '" y="' + (by - 5).toFixed(1) + '" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">R$' + Math.round(m.total) + '</text>';
+    // Rótulo curto acima da barra: sem centavos, mas com milhar ("R$ 3.418" e não "R$3418")
+    svg += '<text x="' + cx.toFixed(1) + '" y="' + (by - 5).toFixed(1) + '" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">R$ ' + Math.round(m.total).toLocaleString('pt-BR') + '</text>';
     svg += '<text x="' + cx.toFixed(1) + '" y="' + (h - padB + 16).toFixed(1) + '" fill="' + (isSelected ? '#fff' : '#cbd5e1') + '" font-size="10.5" font-weight="' + (isSelected ? '800' : '600') + '" text-anchor="middle">' + m.name + '</text>';
     svg += '<text x="' + cx.toFixed(1) + '" y="' + (h - padB + 28).toFixed(1) + '" fill="var(--muted)" font-size="8.5" text-anchor="middle">' + m.milhas + ' mi</text>';
     svg += '</g>';
@@ -7186,7 +7224,13 @@ init();
 </script>
 
 <!-- Instalar como app: aparece só quando o navegador oferece a instalação -->
-<a id="ft-instalar" href="#" hidden style="position:fixed;right:14px;bottom:14px;z-index:2147483000;display:none;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:999px;background:#22c55e;color:#06210f;font:700 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 8px 22px rgba(0,0,0,.35)">⤓ Instalar app</a>
+<style>
+  /* A pílula é position:fixed: sem esta reserva ela cobre o rodapé do conteúdo no celular. */
+  @media(max-width:1023px){
+    body.has-install-pill{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
+  }
+</style>
+<a id="ft-instalar" href="#" hidden style="position:fixed;right:14px;bottom:14px;z-index:90;display:none;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:999px;background:#22c55e;color:#06210f;font:700 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 8px 22px rgba(0,0,0,.35)">⤓ Instalar app</a>
 <script>
 /* Instalar o Faturas como app (depende do beforeinstallprompt do navegador). */
 (function () {
@@ -7207,6 +7251,8 @@ init();
     botao.hidden = !visivel;
     botao.style.display = visivel ? 'inline-flex' : 'none';
     botao.textContent = prompt ? '⤓ Instalar app' : '⤓ Instalar app (ver como)';
+    // Reserva espaço no fim da página: a pílula é fixa e cobria o último cartão.
+    try { document.body.classList.toggle('has-install-pill', visivel); } catch (e) {}
   }
 
   /* Sem o convite do Chrome não existe prompt: explica o caminho manual. */

@@ -24,7 +24,7 @@ python -m http.server 8000   # abrir http://localhost:8000
 ## Testes
 
 ```powershell
-node --test tests/*.test.js   # 126 testes (a pasta chama "tests", no plural)
+node --test tests/*.test.js   # 132 testes (a pasta chama "tests", no plural)
 ```
 
 - `tests/backend-api.test.js` sobe o `apps_script.gs` em `node:vm` com mocks do Apps Script
@@ -48,7 +48,7 @@ node --test tests/*.test.js   # 126 testes (a pasta chama "tests", no plural)
 | Arquivo | Papel |
 |---|---|
 | `index.html` | SPA (faturas, gastos, calculadora, histórico) + design system v4 |
-| `sw.js` | Service Worker (`faturas-pwa-v36`), fluxo de banner de atualização |
+| `sw.js` | Service Worker (`faturas-pwa-v37`), fluxo de banner de atualização |
 | `apps_script.gs` | API v2 do Sheets (leitura única, escrita em lote, cache, revisão, log) |
 | `manifest.json` | Manifesto PWA com atalhos |
 | `tests/` | Suíte de testes (cálculos, itens, modais, histórico, API, sync) |
@@ -107,6 +107,17 @@ node --test tests/*.test.js   # 126 testes (a pasta chama "tests", no plural)
    `entrada/boletos/boletoInterval`. A fatura inicial padrão é `getDefaultInvoiceMonth()`
    (após o dia 9 cai na fatura seguinte), e `_pMonthUserSet` preserva a escolha do usuário —
    não volte a usar a primeira opção do select como padrão.
+14. **Replicação de parcelas tem teto de código.** O `max="60"` do input não impede
+    digitar/colar 999: sempre passe o total por `clampRepTotal(raw, currentN)` antes de
+    criar itens (sem isso o aparelho trava com centenas de lançamentos). A parcela final
+    (`current === total`, ex. 4/4) **não** oferece botão de replicar — só daria erro.
+15. **`showToast` escreve com `textContent`.** Nunca passe `esc(...)` para ele (a tela
+    mostra `&amp;`); `esc()` é só para string que entra em `innerHTML`.
+16. **A pílula "Instalar app" é `position:fixed`.** Fica em `z-index:90` (abaixo de
+    `.modal-bg`=100 e `#toastWrap`=200) e o body ganha `has-install-pill` com
+    `padding-bottom` no celular; sem isso ela cobre o último cartão e o rodapé dos modais.
+17. **Cadastro de lançamento é para ler.** `.medit-row .desc-txt` quebra linha: não volte
+    `text-overflow:ellipsis`/`nowrap` (a regra 12 vale também dentro do modal).
 
 ## Dívida técnica conhecida
 
