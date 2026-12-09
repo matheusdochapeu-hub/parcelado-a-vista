@@ -76,3 +76,60 @@ test('categories: suporte a categorias personalizadas criadas pelo usuário', ()
   assert.equal(cat.id, 'lazer_viagem');
   assert.equal(cat.name, 'Lazer e Viagens');
 });
+
+test('gastos: ignora e limpa autofill de URL do Apps Script no campo de busca', () => {
+  const ctx = loadAppContext();
+  ctx.extraItems = [
+    { desc: 'IFOOD *RESTAURANTE', val: 89.9, de: 1, ate: 1, tag: 'extra', isExtra: true }
+  ];
+  ctx.gastosMonthFilter = '1';
+
+  const inp = ctx.document.getElementById('gastosSearchInput');
+  inp.value = 'https://script.google.com/macros/s/AKfycbx123/exec';
+  ctx.setGastosSearch(inp.value);
+
+  assert.equal(ctx.gastosSearchQuery, '', 'URL autofill do Apps Script não deve virar filtro de busca');
+  assert.equal(inp.value, '', 'Input de busca deve ser limpo quando recebe URL do Apps Script');
+
+  ctx.setGastosCatFilter('alim');
+  const listEl = ctx.document.getElementById('gastosItemsList');
+  assert.ok(listEl.innerHTML.includes('IFOOD *RESTAURANTE'), 'Lançamentos da categoria devem aparecer normalmente');
+});
+
+test('gastos: clearGastosSearch limpa busca ativa e botão aparece no estado vazio', () => {
+  const ctx = loadAppContext();
+  ctx.extraItems = [
+    { desc: 'IFOOD *RESTAURANTE', val: 89.9, de: 1, ate: 1, tag: 'extra', isExtra: true }
+  ];
+  ctx.gastosMonthFilter = '1';
+  ctx.gastosCatFilter = 'alim';
+  ctx.gastosSearchQuery = 'termo-inexistente';
+  ctx.document.getElementById('gastosSearchInput').value = 'termo-inexistente';
+
+  ctx.renderGastosView();
+
+  const listEl = ctx.document.getElementById('gastosItemsList');
+  const countEl = ctx.document.getElementById('gastosItemsCount');
+  assert.ok(listEl.innerHTML.includes('clearGastosSearch()'), 'Estado vazio com busca deve oferecer botão Limpar busca');
+  assert.ok(countEl.textContent.includes('termo-inexistente'), 'Contador deve indicar o termo de busca ativo');
+
+  ctx.clearGastosSearch();
+  assert.equal(ctx.gastosSearchQuery, '');
+  assert.equal(ctx.document.getElementById('gastosSearchInput').value, '');
+  assert.ok(listEl.innerHTML.includes('IFOOD *RESTAURANTE'), 'Após limpar a busca, lançamentos devem reaparecer');
+});
+
+test('autofill: cGasToken não usa type=password e gastosSearchInput bloqueia autofill', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+
+  const tokenMatch = html.match(/<input[^>]+id="cGasToken"[^>]*>/);
+  assert.ok(tokenMatch, 'cGasToken deve existir no HTML');
+  assert.ok(!/type="password"/i.test(tokenMatch[0]), 'cGasToken não deve usar type="password" para evitar autofill do navegador em outros campos');
+
+  const searchMatch = html.match(/<input[^>]+id="gastosSearchInput"[^>]*>/);
+  assert.ok(searchMatch, 'gastosSearchInput deve existir no HTML');
+  assert.ok(/type="search"/i.test(searchMatch[0]), 'gastosSearchInput deve usar type="search"');
+  assert.ok(/autocomplete="off"/i.test(searchMatch[0]), 'gastosSearchInput deve ter autocomplete="off"');
+});

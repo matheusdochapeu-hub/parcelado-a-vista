@@ -84,6 +84,7 @@ test('finishing-items: getFinishingItems lista contas e calcula somatória corre
 
 test('finishing-items: renderFinishingItemsCard e renderGastosView geram o card em evidência com somatória', () => {
   const ctx = loadAppContext();
+  ctx.gastosMonthFilter = '2'; // Nov/2026 (possui Tennis One 4/4)
 
   ctx.renderGastosView();
 

@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Faturas"/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="favicon.ico"/>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.8.0"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.8.1"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -604,6 +604,11 @@ select option{background:#0f172a;color:#f8fafc;padding:8px}
 .cat-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:14px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
 .cat-select-inline{background:#0b1120;border:1px solid var(--border);color:var(--text);border-radius:var(--r-sm);padding:5px 8px;font-size:11px;font-weight:600;cursor:pointer;outline:none}
 .cat-select-inline:focus{border-color:var(--accent)}
+.gastos-search-wrap{position:relative;display:inline-flex;align-items:center}
+.gastos-search-wrap input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.gastos-search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.1);color:var(--muted);border:none;border-radius:50%;width:20px;height:20px;font-size:11px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:background .15s ease,color .15s ease}
+.gastos-search-clear:hover{background:rgba(248,113,113,0.22);color:#fff}
+.secret-input{-webkit-text-security:disc;text-security:disc}
 
 /* PAINEL DE PARCELAS FINALIZANDO (ALÍVIO FUTURO) */
 .finishing-card{background:linear-gradient(135deg,rgba(16,36,44,0.92) 0%,rgba(15,23,42,0.94) 100%);border:1px solid rgba(52,211,153,0.35);border-radius:var(--r-md);padding:16px 18px;margin-bottom:16px;box-shadow:var(--sh-1);position:relative;overflow:hidden}
@@ -1179,7 +1184,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
 <header class="appbar">
   <div class="appbar-inner">
     <div class="brand">
-      <img src="./icon-192.png?v=4.8.0" alt="" class="brand-logo"/>
+      <img src="./icon-192.png?v=4.8.1" alt="" class="brand-logo"/>
       <div class="brand-text">
         <strong>Faturas</strong>
         <span>Matheus &amp; Scarlet</span>
@@ -1329,7 +1334,10 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
           <div class="csub" style="margin:0" id="gastosItemsCount">Carregando itens…</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <input type="text" id="gastosSearchInput" placeholder="🔍 Buscar lançamento…" style="padding:7px 12px;font-size:12px;width:180px;border-radius:var(--r-sm)" oninput="setGastosSearch(this.value)"/>
+          <div class="gastos-search-wrap">
+            <input type="search" id="gastosSearchInput" name="gastos_filter_q" placeholder="🔍 Buscar lançamento…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" style="padding:7px 28px 7px 12px;font-size:12px;width:190px;border-radius:var(--r-sm)" oninput="setGastosSearch(this.value)"/>
+            <button type="button" id="gastosSearchClear" class="gastos-search-clear" style="display:none" onclick="clearGastosSearch()" title="Limpar busca" aria-label="Limpar busca">✕</button>
+          </div>
           <select id="gastosCatQuickFilter" class="cat-select-inline" style="padding:7px 10px;font-size:12px" onchange="setGastosCatFilter(this.value)">
             <option value="all">Todas as categorias</option>
           </select>
@@ -1487,12 +1495,13 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
           <label for="cGasUrl">URL do Google Apps Script (termina em /exec)</label>
           <input type="text" id="cGasUrl" placeholder="https://script.google.com/macros/s/…/exec"
                  autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"
+                 data-lpignore="true" data-1p-ignore="true"
                  oninput="onGasUrlInput()" onblur="onGasUrlBlur()"/>
           <div class="csub" id="gasUrlHint" style="margin-top:6px;font-size:11.5px">Implantar → Gerenciar implantações → copie a URL que termina em <code>/exec</code>.</div>
         </div>
         <div class="ff">
           <label for="cGasToken">Token Secreto de Acesso (opcional)</label>
-          <input type="password" id="cGasToken" placeholder="Igual ao SHEETS_SECRET_TOKEN" autocomplete="off" oninput="saveProfile()"/>
+          <input type="text" id="cGasToken" class="secret-input" placeholder="Igual ao SHEETS_SECRET_TOKEN" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" oninput="saveProfile()"/>
           <div class="csub" style="margin-top:6px;font-size:11.5px">Não é enviado para a planilha: cada aparelho guarda o seu.</div>
         </div>
       </div>
@@ -1532,7 +1541,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
     <div class="card">
       <div class="ctitle">ℹ️ Sobre este app</div>
       <div class="api-box" style="margin-top:8px">
-        <div class="api-row"><span>Versão do app</span><span id="aboutVersion">4.8.0</span></div>
+        <div class="api-row"><span>Versão do app</span><span id="aboutVersion">4.8.1</span></div>
         <div class="api-row"><span>Cache do Service Worker</span><span id="aboutCache">—</span></div>
         <div class="api-row"><span>Última sincronização</span><span id="aboutLastSync">—</span></div>
         <div class="api-row"><span>API conectada</span><span id="aboutApi">não verificada</span></div>
@@ -1600,7 +1609,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
   </div>
 </div>
 
-<script src="js/faturas-data.js?v=4.8.0"></script>
+<script src="js/faturas-data.js?v=4.8.1"></script>
 <script>
 /* ═══════════════════════════════════════════════
    MESES — índice = mês da FATURA (quando é paga)
@@ -1810,8 +1819,8 @@ var modalMode='add';
 var modalMonthIdx=1; // padrão = fatura Out/2026
 
 /* ── Estado da modernização v4 ── */
-var APP_VERSION='4.8.0';
-var SW_CACHE_NAME='faturas-pwa-v37'; // manter em sincronia com o CACHE_NAME do sw.js
+var APP_VERSION='4.8.1';
+var SW_CACHE_NAME='faturas-pwa-v38'; // manter em sincronia com o CACHE_NAME do sw.js
 var privacyOn=false;
 var faturasFilter='todas';
 var _pMonthUserSet=false; // true depois que o usuário escolhe a fatura inicial na calculadora
@@ -6785,6 +6794,13 @@ function renderGastosItemsList(data){
     items = items.filter(function(it){ return it.cat.id === gastosCatFilter; });
   }
 
+  if(gastosSearchQuery && isAutofilledGasUrl(gastosSearchQuery)){
+    gastosSearchQuery = '';
+    var sInpClean = document.getElementById('gastosSearchInput');
+    if(sInpClean && isAutofilledGasUrl(sInpClean.value)) sInpClean.value = '';
+    updateGastosSearchClearBtn();
+  }
+
   if(gastosSearchQuery){
     var q = gastosSearchQuery.toLowerCase().trim();
     items = items.filter(function(it){
@@ -6796,11 +6812,22 @@ function renderGastosItemsList(data){
   _gastosCurrentItems = items;
 
   if(countEl){
-    countEl.textContent = items.length + ' lançamento(s) exibido(s)' + (gastosCatFilter !== 'all' ? ' em ' + getCategoryById(gastosCatFilter).name : '');
+    var searchSuffix = (gastosSearchQuery && gastosSearchQuery.trim())
+      ? ' · busca: "' + gastosSearchQuery.trim() + '"'
+      : '';
+    countEl.textContent = items.length + ' lançamento(s) exibido(s)' + (gastosCatFilter !== 'all' ? ' em ' + getCategoryById(gastosCatFilter).name : '') + searchSuffix;
   }
 
   if(!items.length){
-    listEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">Nenhum lançamento encontrado com os filtros atuais.</div>';
+    if(gastosSearchQuery && gastosSearchQuery.trim()){
+      listEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">'
+        + '<div>Nenhum lançamento encontrado para <strong style="color:#fff">"' + esc(gastosSearchQuery.trim()) + '"</strong>'
+        + (gastosCatFilter !== 'all' ? ' em ' + esc(getCategoryById(gastosCatFilter).name) : '') + '.</div>'
+        + '<button type="button" class="bsm" style="margin-top:10px;padding:6px 14px;font-size:12px" onclick="clearGastosSearch()">✕ Limpar busca</button>'
+        + '</div>';
+    } else {
+      listEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">Nenhum lançamento encontrado com os filtros atuais.</div>';
+    }
     return;
   }
 
@@ -6985,6 +7012,13 @@ function renderGastosView(){
     }
     catQuickSelect.innerHTML = qOpts;
   }
+
+  var searchInp = document.getElementById('gastosSearchInput');
+  if(searchInp && isAutofilledGasUrl(searchInp.value)){
+    searchInp.value = '';
+    gastosSearchQuery = '';
+  }
+  updateGastosSearchClearBtn();
 
   var data = getGastosAnalysisData(gastosMonthFilter);
   renderGastosKpis(data);
@@ -7186,9 +7220,37 @@ function setGastosCatFilter(val){
   renderGastosView();
 }
 
+function isAutofilledGasUrl(val){
+  var s = String(val || '').trim();
+  if(!s) return false;
+  if(/^https?:\/\/script\.google\.com\//i.test(s)) return true;
+  if(profile && profile.gasUrl && s === String(profile.gasUrl).trim()) return true;
+  return false;
+}
+
+function updateGastosSearchClearBtn(){
+  var btn = document.getElementById('gastosSearchClear');
+  if(btn) btn.style.display = (gastosSearchQuery && gastosSearchQuery.trim()) ? 'inline-flex' : 'none';
+}
+
+function clearGastosSearch(){
+  gastosSearchQuery = '';
+  var inp = document.getElementById('gastosSearchInput');
+  if(inp) inp.value = '';
+  updateGastosSearchClearBtn();
+  if(_gastosSearchTimer) clearTimeout(_gastosSearchTimer);
+  var data = getGastosAnalysisData(gastosMonthFilter);
+  renderGastosItemsList(data);
+}
+
 var _gastosSearchTimer = null;
 function setGastosSearch(val){
+  if(isAutofilledGasUrl(val)){
+    clearGastosSearch();
+    return;
+  }
   gastosSearchQuery = val;
+  updateGastosSearchClearBtn();
   if(_gastosSearchTimer) clearTimeout(_gastosSearchTimer);
   _gastosSearchTimer = setTimeout(function(){
     var data = getGastosAnalysisData(gastosMonthFilter);
