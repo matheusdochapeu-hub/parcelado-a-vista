@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Faturas"/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="favicon.ico"/>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.8.1"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.8.2"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -1184,7 +1184,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
 <header class="appbar">
   <div class="appbar-inner">
     <div class="brand">
-      <img src="./icon-192.png?v=4.8.1" alt="" class="brand-logo"/>
+      <img src="./icon-192.png?v=4.8.2" alt="" class="brand-logo"/>
       <div class="brand-text">
         <strong>Faturas</strong>
         <span>Matheus &amp; Scarlet</span>
@@ -1541,7 +1541,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
     <div class="card">
       <div class="ctitle">ℹ️ Sobre este app</div>
       <div class="api-box" style="margin-top:8px">
-        <div class="api-row"><span>Versão do app</span><span id="aboutVersion">4.8.1</span></div>
+        <div class="api-row"><span>Versão do app</span><span id="aboutVersion">4.8.2</span></div>
         <div class="api-row"><span>Cache do Service Worker</span><span id="aboutCache">—</span></div>
         <div class="api-row"><span>Última sincronização</span><span id="aboutLastSync">—</span></div>
         <div class="api-row"><span>API conectada</span><span id="aboutApi">não verificada</span></div>
@@ -1609,7 +1609,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
   </div>
 </div>
 
-<script src="js/faturas-data.js?v=4.8.1"></script>
+<script src="js/faturas-data.js?v=4.8.2"></script>
 <script>
 /* ═══════════════════════════════════════════════
    MESES — índice = mês da FATURA (quando é paga)
@@ -1819,8 +1819,8 @@ var modalMode='add';
 var modalMonthIdx=1; // padrão = fatura Out/2026
 
 /* ── Estado da modernização v4 ── */
-var APP_VERSION='4.8.1';
-var SW_CACHE_NAME='faturas-pwa-v38'; // manter em sincronia com o CACHE_NAME do sw.js
+var APP_VERSION='4.8.2';
+var SW_CACHE_NAME='faturas-pwa-v39'; // manter em sincronia com o CACHE_NAME do sw.js
 var privacyOn=false;
 var faturasFilter='todas';
 var _pMonthUserSet=false; // true depois que o usuário escolhe a fatura inicial na calculadora
@@ -3691,6 +3691,52 @@ function getBudget(mIdx){
 }
 
 /* ═══════════════════════════════════════════════
+   PROGRESSO DE PARCELAS E REPETIÇÕES (1/N .. N/N)
+═══════════════════════════════════════════════ */
+function getItemInstallmentProgress(item, mIdx){
+  if(!item) return { hasProgress: false };
+  var desc = item.desc || item.d || '';
+  var info = extractInstallmentInfo(desc);
+  var hasRange = (mIdx != null && item.de != null && item.ate != null && item.de < item.ate && mIdx >= item.de && mIdx <= item.ate);
+
+  // 1. Item com parcela explícita na descrição (CSV Nubank, simuladas, base, etc.)
+  if(info.isInstallment && info.total > 1){
+    var cur = info.current;
+    var tot = info.total;
+    if(hasRange){
+      var advanced = info.current + (mIdx - item.de);
+      if(advanced <= tot) cur = advanced;
+    }
+    return {
+      hasProgress: true,
+      current: cur,
+      total: tot,
+      label: cur + '/' + tot,
+      isFinal: cur >= tot || (hasRange && mIdx === item.ate),
+      source: 'installment',
+      cleanDesc: info.cleanDesc || desc
+    };
+  }
+
+  // 2. Item manual/recorrente com intervalo de/até (ex.: Teste 01 de Dez a Mar → 1/4, 2/4, 3/4, 4/4)
+  if(hasRange){
+    var totMonths = (item.ate - item.de + 1);
+    var curMonth = (mIdx - item.de + 1);
+    return {
+      hasProgress: true,
+      current: curMonth,
+      total: totMonths,
+      label: curMonth + '/' + totMonths,
+      isFinal: mIdx === item.ate,
+      source: 'recurring',
+      cleanDesc: desc
+    };
+  }
+
+  return { hasProgress: false };
+}
+
+/* ═══════════════════════════════════════════════
    VERIFICAÇÃO DE LANÇAMENTOS FINALIZANDO (ÚLTIMA PARCELA)
 ═══════════════════════════════════════════════ */
 function isItemFinishing(item, mIdx){
@@ -3994,7 +4040,12 @@ function buildMonthCard(mi, firstOpen){
     var badges='';
     if(it.isSimul) badges+=' <span class="badge bp" style="font-size:9px;padding:1px 5px">📅</span>';
     var itFin=isItemFinishing(it, mi);
-    if(itFin.finishing) badges+=' <span class="chip chip-green" style="font-size:9px;padding:1px 6px">🏁 '+esc(itFin.label)+'</span>';
+    var itProg=getItemInstallmentProgress(it, mi);
+    if(itFin.finishing){
+      badges+=' <span class="chip chip-green" style="font-size:9px;padding:1px 6px" title="Última parcela desta conta!">🏁 '+esc(itFin.label)+'</span>';
+    } else if(itProg.hasProgress){
+      badges+=' <span class="chip chip-accent" style="font-size:9px;padding:1px 6px" title="Parcela '+esc(itProg.label)+'">🔁 '+esc(itProg.label)+'</span>';
+    }
     if(it.isBase && it.val!==it.origVal) badges+=' <span style="color:var(--yellow);font-size:10px">(editado)</span>';
 
     html+='<div class="mc-item">'
@@ -4273,6 +4324,13 @@ function openEditMonthModal(mIdx){
             ? '<span class="row-tag tag-plan">Planilha</span>'
             : '<span class="row-tag tag-est">Estimado</span>');
     var editedBadge = (it.isBase && it.val!==it.origVal) ? '<span class="row-tag tag-edited">editado</span>' : '';
+    var rowProg = getItemInstallmentProgress(it, mIdx);
+    var progBadge = '';
+    if(rowProg.hasProgress){
+      progBadge = rowProg.isFinal
+        ? '<span class="chip chip-green" style="font-size:9.5px;padding:1px 6px" title="Última parcela desta conta!">🏁 '+esc(rowProg.label)+'</span>'
+        : '<span class="chip chip-accent" style="font-size:9.5px;padding:1px 6px" title="Parcela '+esc(rowProg.label)+'">🔁 '+esc(rowProg.label)+'</span>';
+    }
     var searchName = esc((it.desc||'').toLowerCase());
 
     // Detecção de parcelamento inteligente para botão de replicação
@@ -4300,7 +4358,7 @@ function openEditMonthModal(mIdx){
     body+='<div class="medit-row" id="mrow_'+i+'" data-name="'+searchName+'" data-isbase="'+(it.isBase?1:0)+'" data-key="'+(it.key||'')+'" data-isextra="'+(it.isExtra?1:0)+'" data-extraidx="'+(it.extraIdx!=null?it.extraIdx:'')+'" data-issim="'+(it.isSimul?1:0)+'" data-simgroup="'+(it.group||'')+'" data-orig="'+(it.isBase?(it.origVal||0).toFixed(2):'')+'">'
       +'<div class="medit-main">'
         +'<span class="desc-txt" title="'+esc(it.desc)+'">'+esc(it.desc)+'</span>'
-        +'<span class="row-tags">'+typeBadge+editedBadge+repBtn+'</span>'
+        +'<span class="row-tags">'+typeBadge+progBadge+editedBadge+repBtn+'</span>'
       +'</div>'
       +'<div class="medit-input-wrap"><span class="medit-prefix">R$</span>'
         +'<input type="text" class="medit-val" data-row="'+i+'" value="'+(it.val||0).toFixed(2)+'" inputmode="decimal" oninput="recalcEditTotal()"/></div>'
@@ -5391,6 +5449,12 @@ function renderImportReview(){
     h += '  <div style="min-width:0">';
     h += '    <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap">';
     h += '      <span class="badge ' + badgeCls + '" style="font-size:9.5px">' + badgeLabel + '</span>';
+    if(it.isInstallment && it.totalInstallments > 1){
+      var impIsFin = (it.current >= it.totalInstallments);
+      var impChipCls = impIsFin ? 'chip-green' : 'chip-accent';
+      var impIco = impIsFin ? '🏁 ' : '🔁 ';
+      h += '      <span class="chip ' + impChipCls + '" style="font-size:9.5px;padding:1px 6px">' + impIco + it.current + '/' + it.totalInstallments + '</span>';
+    }
     if(it.date){
       h += '      <span style="font-size:11px;color:var(--muted)">📅 ' + esc(it.date) + '</span>';
     }
@@ -6845,9 +6909,12 @@ function renderGastosItemsList(data){
     }
 
     var finishInfo = isItemFinishing(it, it.mIdx);
+    var progInfo = getItemInstallmentProgress(it, it.mIdx);
     var finishBadge = finishInfo.finishing
       ? ' <span class="badge" style="background:rgba(52,211,153,0.2);color:#34d399;border:1px solid rgba(52,211,153,0.45);font-size:9.5px;padding:2px 7px" title="Última parcela desta conta!">🏁 Última (' + esc(finishInfo.label) + ')</span>'
-      : '';
+      : (progInfo.hasProgress
+          ? ' <span class="badge" style="background:rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.38);font-size:9.5px;padding:2px 7px" title="Parcela ' + esc(progInfo.label) + '">🔁 ' + esc(progInfo.label) + '</span>'
+          : '');
     var tagBadge = (it.isSimul ? ' <span class="badge bp" style="font-size:9px">📅 Simulada</span>' : (it.tag === 'parc' ? ' <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--muted);font-size:9px">Parcela</span>' : '')) + finishBadge;
 
     var rowBorder = finishInfo.finishing ? 'border-left:3px solid #34d399;background:rgba(52,211,153,0.035);' : '';

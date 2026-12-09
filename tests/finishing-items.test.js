@@ -93,3 +93,69 @@ test('finishing-items: renderFinishingItemsCard e renderGastosView geram o card 
   assert.ok(card.innerHTML.includes('Somatória Liberada:'), 'Deve exibir somatória em evidência');
   assert.ok(card.innerHTML.includes('Tennis One'), 'Deve listar itens que finalizam no mês de referência');
 });
+
+test('installment-progress: conta manual repetida exibe progresso 1/4 até 4/4 em todos os meses', () => {
+  const ctx = loadAppContext();
+  ctx.extraItems = [
+    { desc: 'Teste 01', val: 100, de: 3, ate: 6, tag: 'extra', isExtra: true }
+  ];
+
+  // Verifica helper em cada mês (Dez/2026 = 3 até Mar/2027 = 6)
+  for (let m = 3; m <= 6; m++) {
+    const p = ctx.getItemInstallmentProgress(ctx.extraItems[0], m);
+    assert.equal(p.hasProgress, true);
+    assert.equal(p.current, m - 3 + 1);
+    assert.equal(p.total, 4);
+    assert.equal(p.label, `${m - 3 + 1}/4`);
+    assert.equal(p.isFinal, m === 6);
+  }
+
+  // Verifica renderização no card da aba Faturas
+  const cardDez = ctx.buildMonthCard(3, 3);
+  const cardJan = ctx.buildMonthCard(4, 3);
+  const cardFev = ctx.buildMonthCard(5, 3);
+  const cardMar = ctx.buildMonthCard(6, 3);
+
+  assert.ok(cardDez.includes('🔁 1/4'), 'Dezembro deve mostrar chip 1/4');
+  assert.ok(cardJan.includes('🔁 2/4'), 'Janeiro deve mostrar chip 2/4');
+  assert.ok(cardFev.includes('🔁 3/4'), 'Fevereiro deve mostrar chip 3/4');
+  assert.ok(cardMar.includes('🏁 4/4'), 'Março (último mês) deve mostrar chip 🏁 4/4');
+});
+
+test('installment-progress: faturas importadas via CSV exibem chip x/y em Faturas, Gastos e prévia do importador', () => {
+  const ctx = loadAppContext();
+  ctx.currentImportTargetMonth = 3;
+  ctx.currentImportItems = [
+    {
+      desc: 'Shopee *Samsung - Parcela 1/10',
+      val: 225.37,
+      isInstallment: true,
+      current: 1,
+      totalInstallments: 10,
+      projectInstallments: true,
+      checked: true
+    }
+  ];
+
+  // 1. Prévia do importador CSV deve exibir o chip 1/10
+  ctx.renderImportReview();
+  const impBody = ctx.document.getElementById('importModalBody');
+  assert.ok(impBody.innerHTML.includes('🔁 1/10'), 'Prévia do CSV deve mostrar chip 🔁 1/10');
+
+  // 2. Confirma importação (gera 1/10 em Dez .. 10/10 em Set)
+  ctx.commitFaturaImport();
+
+  // 3. Aba Faturas mostra 🔁 1/10 no primeiro mês, 🔁 4/10 no 4º mês e 🏁 10/10 no último
+  const card1 = ctx.buildMonthCard(3, 3);
+  const card4 = ctx.buildMonthCard(6, 3);
+  const card10 = ctx.buildMonthCard(12, 3);
+  assert.ok(card1.includes('🔁 1/10'), 'Mês 1 do CSV deve mostrar chip 🔁 1/10');
+  assert.ok(card4.includes('🔁 4/10'), 'Mês 4 do CSV deve mostrar chip 🔁 4/10');
+  assert.ok(card10.includes('🏁 10/10'), 'Último mês do CSV deve mostrar chip 🏁 10/10');
+
+  // 4. Aba Gastos também exibe 🔁 4/10 no mês intermediário
+  ctx.gastosMonthFilter = '6';
+  ctx.renderGastosView();
+  const gastosList = ctx.document.getElementById('gastosItemsList');
+  assert.ok(gastosList.innerHTML.includes('🔁 4/10'), 'Aba Gastos deve mostrar chip 🔁 4/10 no mês intermediário');
+});
