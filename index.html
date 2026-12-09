@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Faturas"/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="favicon.ico"/>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.8.2"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.9.0"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -905,14 +905,75 @@ h1,h2,h3,.ctitle,.mc-month,.hero-amount{letter-spacing:-.02em}
 .mc-body{margin-top:10px;padding-top:6px;border-top:1px solid var(--border)}
 .mc-body[hidden]{display:none}
 .mc-item{
+  position:relative;
   display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:9px;align-items:center;
   padding:7px 2px;font-size:13px;border-bottom:1px dashed rgba(148,163,184,.12);
 }
 .mc-item:last-child{border-bottom:none}
 .mc-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:var(--muted)}
-.mc-item-name{min-width:0;overflow-wrap:anywhere;color:var(--text-secondary)}
+.mc-item-name{min-width:0;overflow-wrap:anywhere;color:var(--text-secondary);display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .mc-item-name .badge{vertical-align:middle}
 .mc-item-val{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap;color:#fff}
+
+/* Notas nas contas (tooltip no hover + botão discreto) */
+.note-trigger{
+  background:transparent;border:1px solid transparent;border-radius:6px;
+  padding:1px 5px;font-size:11px;line-height:1.2;cursor:pointer;
+  color:var(--muted);transition:opacity .15s ease,background .15s ease,border-color .15s ease,color .15s ease;
+  display:inline-flex;align-items:center;gap:3px;vertical-align:middle;
+}
+.note-trigger.has-note{
+  background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.42);color:#fde68a;opacity:1;
+}
+.note-trigger.has-note:hover{background:rgba(251,191,36,.26);border-color:rgba(251,191,36,.7);color:#fff}
+.note-trigger.empty-note{opacity:0}
+.mc-item:hover .note-trigger.empty-note,
+.gastos-item-row:hover .note-trigger.empty-note,
+.note-trigger.empty-note:focus-visible{opacity:.72}
+.note-trigger.empty-note:hover{opacity:1;background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.4);color:#bae6fd}
+@media(hover:none){
+  .note-trigger.empty-note{opacity:.42}
+}
+.item-note-tooltip{
+  position:absolute;left:16px;bottom:calc(100% + 6px);z-index:80;
+  max-width:min(360px, calc(100vw - 48px));
+  background:rgba(9,14,26,.97);color:#f8fafc;
+  border:1px solid rgba(251,191,36,.5);border-radius:10px;
+  padding:8px 11px;font-size:12px;line-height:1.45;font-weight:500;
+  box-shadow:0 10px 28px rgba(0,0,0,.55), 0 0 0 1px rgba(251,191,36,.15);
+  pointer-events:none;opacity:0;visibility:hidden;
+  transform:translateY(4px);transition:opacity .14s ease,transform .14s ease,visibility .14s ease;
+  white-space:pre-wrap;word-break:break-word;
+}
+.item-note-tooltip::after{
+  content:'';position:absolute;left:16px;top:100%;
+  border:6px solid transparent;border-top-color:rgba(251,191,36,.5);
+}
+.item-note-tooltip .nt-lbl{
+  display:block;font-size:10px;font-weight:700;letter-spacing:.04em;
+  text-transform:uppercase;color:#fde68a;margin-bottom:2px;
+}
+.mc-item:hover > .item-note-tooltip,
+.mc-item:focus-within > .item-note-tooltip,
+.gastos-item-row:hover > .item-note-tooltip,
+.gastos-item-row:focus-within > .item-note-tooltip{
+  opacity:1;visibility:visible;transform:translateY(0);
+}
+.gastos-item-row{position:relative}
+.gastos-item-row:first-child > .item-note-tooltip{
+  bottom:auto;top:calc(100% + 4px);
+}
+.gastos-item-row:first-child > .item-note-tooltip::after{
+  top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:rgba(251,191,36,.5);
+}
+.row-note-btn{
+  background:rgba(255,255,255,0.06);color:var(--muted);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:2px 7px;font-size:10.5px;font-weight:600;cursor:pointer;
+  transition:all .15s ease;display:inline-flex;align-items:center;gap:4px;touch-action:manipulation;
+}
+.row-note-btn:hover{background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.45);color:#fff}
+.row-note-btn.has-note{background:rgba(251,191,36,0.14);border-color:rgba(251,191,36,0.42);color:#fde68a}
+.row-note-btn.has-note:hover{background:rgba(251,191,36,0.26);color:#fff}
 .mc-foot{
   display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
   margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);
@@ -1184,7 +1245,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
 <header class="appbar">
   <div class="appbar-inner">
     <div class="brand">
-      <img src="./icon-192.png?v=4.8.2" alt="" class="brand-logo"/>
+      <img src="./icon-192.png?v=4.9.0" alt="" class="brand-logo"/>
       <div class="brand-text">
         <strong>Faturas</strong>
         <span>Matheus &amp; Scarlet</span>
@@ -1541,7 +1602,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
     <div class="card">
       <div class="ctitle">ℹ️ Sobre este app</div>
       <div class="api-box" style="margin-top:8px">
-        <div class="api-row"><span>Versão do app</span><span id="aboutVersion">4.8.2</span></div>
+        <div class="api-row"><span>Versão do app</span><span id="aboutVersion">4.9.0</span></div>
         <div class="api-row"><span>Cache do Service Worker</span><span id="aboutCache">—</span></div>
         <div class="api-row"><span>Última sincronização</span><span id="aboutLastSync">—</span></div>
         <div class="api-row"><span>API conectada</span><span id="aboutApi">não verificada</span></div>
@@ -1566,7 +1627,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
 </div>
 
 <!-- MODAL GERENCIAR CATEGORIAS E REGRAS -->
-<div class="modal-bg" id="catModalBg" onclick="closeCatModalIfBg(event)">
+<div class="modal-bg" id="catModalBg" onclick="closeCatModalIfBg(event)" style="z-index:1050">
   <div class="modal" id="catModalBox" style="max-width:520px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <h3 id="catModalTitle" style="margin:0;font-size:18px">🏷️ Categorias & Regras</h3>
@@ -1609,7 +1670,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
   </div>
 </div>
 
-<script src="js/faturas-data.js?v=4.8.2"></script>
+<script src="js/faturas-data.js?v=4.9.0"></script>
 <script>
 /* ═══════════════════════════════════════════════
    MESES — índice = mês da FATURA (quando é paga)
@@ -1819,8 +1880,8 @@ var modalMode='add';
 var modalMonthIdx=1; // padrão = fatura Out/2026
 
 /* ── Estado da modernização v4 ── */
-var APP_VERSION='4.8.2';
-var SW_CACHE_NAME='faturas-pwa-v39'; // manter em sincronia com o CACHE_NAME do sw.js
+var APP_VERSION='4.9.0';
+var SW_CACHE_NAME='faturas-pwa-v40'; // manter em sincronia com o CACHE_NAME do sw.js
 var privacyOn=false;
 var faturasFilter='todas';
 var _pMonthUserSet=false; // true depois que o usuário escolhe a fatura inicial na calculadora
@@ -2207,6 +2268,33 @@ function profileForSync(){
   return out;
 }
 
+/* Empacota itemNotes dentro de itemCatMap.__notes__ no sync (compatível com Apps Script já publicado) */
+function packItemCatMapForSync(){
+  var out={};
+  for(var k in itemCatMap){
+    if(itemCatMap.hasOwnProperty(k) && k!=='__notes__') out[k]=itemCatMap[k];
+  }
+  if(itemNotes && Object.keys(itemNotes).length){
+    out.__notes__=itemNotes;
+  }
+  return out;
+}
+
+function unpackItemCatMapFromSync(raw){
+  var clean={};
+  if(raw && typeof raw==='object'){
+    for(var k in raw){
+      if(!raw.hasOwnProperty(k)) continue;
+      if(k==='__notes__' && raw[k] && typeof raw[k]==='object' && !Array.isArray(raw[k])){
+        itemNotes=raw[k];
+      } else {
+        clean[k]=raw[k];
+      }
+    }
+  }
+  itemCatMap=clean;
+}
+
 /* Payload do backup: mesmo contrato da v1 + revisão conhecida para auditoria */
 function buildSyncPayload(){
   return {
@@ -2221,7 +2309,7 @@ function buildSyncPayload(){
     collapsedMonths: collapsedMonths,
     userCategories: userCategories,
     userCatRules: userCatRules,
-    itemCatMap: itemCatMap,
+    itemCatMap: packItemCatMapForSync(),
     profile: profileForSync()
   };
 }
@@ -2303,7 +2391,8 @@ function applyRemotePayload(data){
     overrides:function(v){ overrides=v; },
     monthStatus:function(v){ monthStatus=v; },
     collapsedMonths:function(v){ collapsedMonths=v; },
-    itemCatMap:function(v){ itemCatMap=v; },
+    itemCatMap:function(v){ unpackItemCatMapFromSync(v); },
+    itemNotes:function(v){ itemNotes=v; },
     profile:function(v){ if(Object.keys(v).length) applyRemoteProfile(v); }
   };
   _applyingRemote=true;
@@ -2641,7 +2730,8 @@ function exportBackup(){
     collapsedMonths:collapsedMonths,
     userCategories:userCategories,
     userCatRules:userCatRules,
-    itemCatMap:itemCatMap
+    itemCatMap:itemCatMap,
+    itemNotes:itemNotes
   };
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   var url=URL.createObjectURL(blob);
@@ -2672,7 +2762,8 @@ function importBackup(ev){
       if(data.collapsedMonths&&typeof data.collapsedMonths==='object') collapsedMonths=data.collapsedMonths;
       if(Array.isArray(data.userCategories)) userCategories=data.userCategories;
       if(Array.isArray(data.userCatRules))   userCatRules=data.userCatRules;
-      if(data.itemCatMap&&typeof data.itemCatMap==='object') itemCatMap=data.itemCatMap;
+      if(data.itemCatMap&&typeof data.itemCatMap==='object') unpackItemCatMapFromSync(data.itemCatMap);
+      if(data.itemNotes&&typeof data.itemNotes==='object'&&!Array.isArray(data.itemNotes)) itemNotes=data.itemNotes;
       saveLocal(); pushToSheets();
       renderBadges(); renderHist(); renderFaturas();
       if(document.getElementById('tab-gastos') && document.getElementById('tab-gastos').classList.contains('on')) renderGastosView();
@@ -2937,7 +3028,8 @@ function loadLocal(){
   try{var cl=localStorage.getItem('pv4_mcollapse');if(cl) collapsedMonths=JSON.parse(cl);}catch(e){}
   try{var uc=localStorage.getItem('pv4_custom_categories');if(uc) userCategories=JSON.parse(uc);}catch(e){}
   try{var ur=localStorage.getItem('pv4_cat_rules');        if(ur) userCatRules=JSON.parse(ur);}catch(e){}
-  try{var im=localStorage.getItem('pv4_item_categories');  if(im) itemCatMap=JSON.parse(im);}catch(e){}
+  try{var im=localStorage.getItem('pv4_item_categories');  if(im) unpackItemCatMapFromSync(JSON.parse(im));}catch(e){}
+  try{var inotes=localStorage.getItem('pv4_item_notes');   if(inotes) itemNotes=JSON.parse(inotes);}catch(e){}
 }
 function saveLocal(){
   try{localStorage.setItem('pv4_extra',     JSON.stringify(extraItems));}catch(e){}
@@ -2949,6 +3041,7 @@ function saveLocal(){
   try{localStorage.setItem('pv4_custom_categories', JSON.stringify(userCategories));}catch(e){}
   try{localStorage.setItem('pv4_cat_rules',         JSON.stringify(userCatRules));}catch(e){}
   try{localStorage.setItem('pv4_item_categories',   JSON.stringify(itemCatMap));}catch(e){}
+  try{localStorage.setItem('pv4_item_notes',        JSON.stringify(itemNotes));}catch(e){}
   markDirty();
 }
 
@@ -4048,9 +4141,16 @@ function buildMonthCard(mi, firstOpen){
     }
     if(it.isBase && it.val!==it.origVal) badges+=' <span style="color:var(--yellow);font-size:10px">(editado)</span>';
 
-    html+='<div class="mc-item">'
+    var noteTxt=getItemNote(it.desc, mi, it.val);
+    var noteBtn='<button type="button" class="note-trigger '+(noteTxt?'has-note':'empty-note')+'" onclick="event.stopPropagation();openItemNoteByMonth('+mi+','+j+')" title="'+(noteTxt?'Editar nota: '+esc(noteTxt):'Adicionar nota nesta conta')+'" aria-label="'+(noteTxt?'Editar nota':'Adicionar nota')+'">📝</button>';
+    var noteTooltip=noteTxt
+      ? '<div class="item-note-tooltip" role="tooltip"><span class="nt-lbl">📝 Nota</span>'+esc(noteTxt)+'</div>'
+      : '';
+
+    html+='<div class="mc-item'+(noteTxt?' has-note':'')+'"'+(noteTxt?' title="'+esc(noteTxt)+'"':'')+'>'
+      +noteTooltip
       +'<span class="mc-dot" style="background:'+catColor+'"></span>'
-      +'<span class="mc-item-name">'+esc(it.desc)+badges+'</span>'
+      +'<span class="mc-item-name"><span>'+esc(it.desc)+'</span>'+badges+noteBtn+'</span>'
       +'<span class="mc-item-val">'+fmtBRL(it.val)+'</span>'
       +'</div>';
   }
@@ -4355,10 +4455,13 @@ function openEditMonthModal(mIdx){
       repBtn = '<button type="button" class="row-rep-btn" style="background:rgba(255,255,255,0.06);color:var(--muted);border-color:var(--border);font-weight:500;font-size:10.5px" onclick="openReplicateModal('+i+', '+mIdx+')" title="Replicar este lançamento nos meses subsequentes">🔁 Replicar…</button>';
     }
 
+    var editNoteTxt = getItemNote(it.desc, mIdx, it.val);
+    var editNoteBtn = '<button type="button" class="row-note-btn'+(editNoteTxt?' has-note':'')+'" onclick="openItemNoteByMonth('+mIdx+','+i+',true)" title="'+(editNoteTxt?'Nota: '+esc(editNoteTxt):'Adicionar nota explicativa nesta conta')+'">'+(editNoteTxt?'📝 Nota':'📝 +Nota')+'</button>';
+
     body+='<div class="medit-row" id="mrow_'+i+'" data-name="'+searchName+'" data-isbase="'+(it.isBase?1:0)+'" data-key="'+(it.key||'')+'" data-isextra="'+(it.isExtra?1:0)+'" data-extraidx="'+(it.extraIdx!=null?it.extraIdx:'')+'" data-issim="'+(it.isSimul?1:0)+'" data-simgroup="'+(it.group||'')+'" data-orig="'+(it.isBase?(it.origVal||0).toFixed(2):'')+'">'
       +'<div class="medit-main">'
         +'<span class="desc-txt" title="'+esc(it.desc)+'">'+esc(it.desc)+'</span>'
-        +'<span class="row-tags">'+typeBadge+progBadge+editedBadge+repBtn+'</span>'
+        +'<span class="row-tags">'+typeBadge+progBadge+editedBadge+editNoteBtn+repBtn+'</span>'
       +'</div>'
       +'<div class="medit-input-wrap"><span class="medit-prefix">R$</span>'
         +'<input type="text" class="medit-val" data-row="'+i+'" value="'+(it.val||0).toFixed(2)+'" inputmode="decimal" oninput="recalcEditTotal()"/></div>'
@@ -6259,6 +6362,148 @@ var DEFAULT_CAT_RULES = [
 var userCategories = []; // [{id, name, icon, color}]
 var userCatRules = [];   // [{match: 'termo', cat: 'catId'}]
 var itemCatMap = {};     // {"mIdx::itemDesc" ou "itemDesc": "catId"}
+var itemNotes = {};      // {"mIdx::itemDesc" | "series::cleanDesc::val" | "itemDesc": "texto da nota"}
+var _activeNoteCtx = null;
+
+function getNoteSeriesKey(desc, val){
+  var info = extractInstallmentInfo(desc || '');
+  var base = (info.isInstallment ? info.cleanDesc : String(desc || '').trim())
+    .replace(/\s*[-–—]\s*$/, '')
+    .trim();
+  var v = Number(val);
+  var vPart = (!isNaN(v) && v > 0) ? v.toFixed(2) : '0.00';
+  return 'series::' + base.toLowerCase() + '::' + vPart;
+}
+
+function getItemNote(desc, mIdx, val){
+  if(!desc || !itemNotes) return '';
+  var sDesc = String(desc).trim();
+  if(mIdx != null && itemNotes[mIdx + '::' + sDesc]){
+    return String(itemNotes[mIdx + '::' + sDesc]).trim();
+  }
+  var seriesKey = getNoteSeriesKey(sDesc, val);
+  if(itemNotes[seriesKey]){
+    return String(itemNotes[seriesKey]).trim();
+  }
+  if(itemNotes[sDesc]){
+    return String(itemNotes[sDesc]).trim();
+  }
+  return '';
+}
+
+function setItemNote(desc, mIdx, val, noteText, applyToSeries){
+  if(!desc) return;
+  var sDesc = String(desc).trim();
+  var cleanNote = String(noteText || '').trim();
+  var monthKey = (mIdx != null) ? (mIdx + '::' + sDesc) : '';
+  var seriesKey = getNoteSeriesKey(sDesc, val);
+
+  if(!cleanNote){
+    if(monthKey) delete itemNotes[monthKey];
+    if(applyToSeries){
+      delete itemNotes[seriesKey];
+      delete itemNotes[sDesc];
+    }
+  } else if(applyToSeries){
+    itemNotes[seriesKey] = cleanNote;
+    if(monthKey) delete itemNotes[monthKey];
+  } else {
+    if(monthKey) itemNotes[monthKey] = cleanNote;
+    else itemNotes[seriesKey] = cleanNote;
+  }
+
+  saveLocal();
+  pushToSheets();
+  renderFaturas();
+  if(document.getElementById('tab-gastos') && document.getElementById('tab-gastos').classList.contains('on')){
+    renderGastosView();
+  }
+}
+
+function openItemNoteByMonth(mIdx, itemIdx, fromEditModal){
+  var items = getMonthItems(mIdx);
+  var it = items[itemIdx];
+  if(!it) return;
+  openItemNoteModal(it.desc, mIdx, it.val, !!fromEditModal);
+}
+
+function openGastosItemNote(idx){
+  var it = _gastosCurrentItems[idx];
+  if(!it) return;
+  openItemNoteModal(it.desc, it.mIdx, it.val, false);
+}
+
+function openItemNoteModal(desc, mIdx, val, fromEditModal){
+  var sDesc = String(desc || '').trim();
+  var existing = getItemNote(sDesc, mIdx, val);
+  var monthKey = (mIdx != null) ? (mIdx + '::' + sDesc) : '';
+  var isMonthOnly = !!(monthKey && itemNotes[monthKey]);
+  var mn = (mIdx != null && MNS[mIdx]) ? MNS[mIdx] : '';
+
+  _activeNoteCtx = { desc: sDesc, mIdx: mIdx, val: val, fromEditModal: !!fromEditModal };
+
+  var body = ''
+    + '<div style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);border-radius:var(--r-md);padding:12px 14px;margin-bottom:12px">'
+    + '  <div style="font-size:13.5px;font-weight:700;color:#fff;word-break:break-word">' + esc(sDesc) + '</div>'
+    + '  <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">' + (mn ? esc(mn) + ' · ' : '') + '<strong style="color:var(--accent)">' + fmtBRL(val) + '</strong></div>'
+    + '</div>'
+    + '<div style="margin-bottom:12px">'
+    + '  <label for="itemNoteInput" style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:6px">Nota (aparece ao passar o mouse sobre a conta)</label>'
+    + '  <textarea id="itemNoteInput" rows="3" maxlength="280" placeholder="Ex: Cadeira ergonômica escritório, presente da mãe, peças do carro…" style="width:100%;background:rgba(15,23,42,0.85);color:#fff;border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;font-size:13px;font-family:inherit;resize:vertical;outline:none" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key===\'Enter\'){event.preventDefault();saveActiveItemNote();}">' + esc(existing) + '</textarea>'
+    + '</div>'
+    + '<label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer;line-height:1.4">'
+    + '  <input type="checkbox" id="itemNoteApplySeries"' + (isMonthOnly ? '' : ' checked') + ' style="margin-top:2px;width:16px;height:16px;cursor:pointer"/>'
+    + '  <span>Aplicar em todas as parcelas/meses desta compra <small style="color:var(--muted)">(mesma loja e mesmo valor ' + fmtBRL(val) + ')</small></span>'
+    + '</label>';
+
+  var btns = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;flex-wrap:wrap">'
+    + (existing
+        ? '<button type="button" class="bsm" style="color:var(--red)" onclick="deleteActiveItemNote()">🗑️ Remover nota</button>'
+        : '<span></span>')
+    + '<div style="display:flex;gap:8px">'
+    + '  <button type="button" class="bsm" onclick="closeCatModal()">Cancelar</button>'
+    + '  <button type="button" class="bcalc" style="width:auto;margin:0;padding:8px 16px;font-size:12.5px" onclick="saveActiveItemNote()">💾 Salvar Nota</button>'
+    + '</div>'
+    + '</div>';
+
+  openCatModal('📝 Nota da Conta', body, btns);
+  var ta = document.getElementById('itemNoteInput');
+  if(ta){
+    ta.value = existing;
+    if(typeof ta.focus === 'function') ta.focus();
+  }
+  var cb = document.getElementById('itemNoteApplySeries');
+  if(cb) cb.checked = !isMonthOnly;
+}
+
+function saveActiveItemNote(){
+  if(!_activeNoteCtx) return;
+  var ta = document.getElementById('itemNoteInput');
+  var cb = document.getElementById('itemNoteApplySeries');
+  var text = ta ? ta.value.trim() : '';
+  var applySeries = cb ? !!cb.checked : true;
+  var ctx = _activeNoteCtx;
+
+  setItemNote(ctx.desc, ctx.mIdx, ctx.val, text, applySeries);
+  closeCatModal();
+  if(ctx.fromEditModal && ctx.mIdx != null){
+    openEditMonthModal(ctx.mIdx);
+  }
+  _activeNoteCtx = null;
+  showToast(text ? '📝 Nota salva!' : '🗑️ Nota removida');
+}
+
+function deleteActiveItemNote(){
+  if(!_activeNoteCtx) return;
+  var ctx = _activeNoteCtx;
+  setItemNote(ctx.desc, ctx.mIdx, ctx.val, '', true);
+  closeCatModal();
+  if(ctx.fromEditModal && ctx.mIdx != null){
+    openEditMonthModal(ctx.mIdx);
+  }
+  _activeNoteCtx = null;
+  showToast('🗑️ Nota removida');
+}
 var gastosMonthFilter = 'all'; // 'all' ou índice do mês
 var gastosCatFilter = 'all';   // 'all' ou catId
 var gastosSearchQuery = '';
@@ -6918,7 +7163,13 @@ function renderGastosItemsList(data){
     var tagBadge = (it.isSimul ? ' <span class="badge bp" style="font-size:9px">📅 Simulada</span>' : (it.tag === 'parc' ? ' <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--muted);font-size:9px">Parcela</span>' : '')) + finishBadge;
 
     var rowBorder = finishInfo.finishing ? 'border-left:3px solid #34d399;background:rgba(52,211,153,0.035);' : '';
-    html += '<div class="gastos-item-row"' + (rowBorder ? ' style="' + rowBorder + '"' : '') + '>'
+    var gNoteTxt = getItemNote(it.desc, it.mIdx, it.val);
+    var gNoteBtn = ' <button type="button" class="note-trigger ' + (gNoteTxt ? 'has-note' : 'empty-note') + '" onclick="event.stopPropagation();openGastosItemNote(' + i + ')" title="' + (gNoteTxt ? 'Editar nota: ' + esc(gNoteTxt) : 'Adicionar nota nesta conta') + '" aria-label="' + (gNoteTxt ? 'Editar nota' : 'Adicionar nota') + '">📝</button>';
+    var gNoteTip = gNoteTxt
+      ? '<div class="item-note-tooltip" role="tooltip"><span class="nt-lbl">📝 Nota</span>' + esc(gNoteTxt) + '</div>'
+      : '';
+    html += '<div class="gastos-item-row"' + (rowBorder ? ' style="' + rowBorder + '"' : '') + (gNoteTxt ? ' title="' + esc(gNoteTxt) + '"' : '') + '>'
+      + gNoteTip
       + '<div>'
       + '<span class="cat-pill" style="background:' + it.cat.color + '22;color:' + it.cat.color + ';border:1px solid ' + it.cat.color + '44" onclick="openReclassByIndex(' + i + ')" title="Clique para alterar categoria">'
       + it.cat.icon + ' ' + esc(it.cat.name)
@@ -6926,7 +7177,7 @@ function renderGastosItemsList(data){
       + '</div>'
 
       + '<div>'
-      + '<div style="font-size:13px;font-weight:600;color:#fff">' + esc(it.desc) + tagBadge + '</div>'
+      + '<div style="font-size:13px;font-weight:600;color:#fff">' + esc(it.desc) + tagBadge + gNoteBtn + '</div>'
       + '<div style="font-size:11px;color:var(--muted)">' + esc(it.monthName) + '</div>'
       + '</div>'
 
