@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Faturas"/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="favicon.ico"/>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.9.0"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4.9.1"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -1245,7 +1245,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
 <header class="appbar">
   <div class="appbar-inner">
     <div class="brand">
-      <img src="./icon-192.png?v=4.9.0" alt="" class="brand-logo"/>
+      <img src="./icon-192.png?v=4.9.1" alt="" class="brand-logo"/>
       <div class="brand-text">
         <strong>Faturas</strong>
         <span>Matheus &amp; Scarlet</span>
@@ -1670,7 +1670,7 @@ input.input-err{border-color:rgba(251,113,133,.65)!important;box-shadow:0 0 0 3p
   </div>
 </div>
 
-<script src="js/faturas-data.js?v=4.9.0"></script>
+<script src="js/faturas-data.js?v=4.9.1"></script>
 <script>
 /* ═══════════════════════════════════════════════
    MESES — índice = mês da FATURA (quando é paga)
@@ -1880,8 +1880,8 @@ var modalMode='add';
 var modalMonthIdx=1; // padrão = fatura Out/2026
 
 /* ── Estado da modernização v4 ── */
-var APP_VERSION='4.9.0';
-var SW_CACHE_NAME='faturas-pwa-v40'; // manter em sincronia com o CACHE_NAME do sw.js
+var APP_VERSION='4.9.1';
+var SW_CACHE_NAME='faturas-pwa-v41'; // manter em sincronia com o CACHE_NAME do sw.js
 var privacyOn=false;
 var faturasFilter='todas';
 var _pMonthUserSet=false; // true depois que o usuário escolhe a fatura inicial na calculadora
@@ -2386,7 +2386,7 @@ function applyRemotePayload(data){
     extraItems:function(v){ extraItems=v; },
     simItems:function(v){ simItems=v; },
     purchHist:function(v){ purchHist=v; },
-    userCategories:function(v){ userCategories=v; },
+    userCategories:function(v){ userCategories=sanitizeUserCategories_(v); },
     userCatRules:function(v){ userCatRules=v; },
     overrides:function(v){ overrides=v; },
     monthStatus:function(v){ monthStatus=v; },
@@ -2760,7 +2760,7 @@ function importBackup(ev){
       if(Array.isArray(data.purchHist))  purchHist=data.purchHist;
       if(data.monthStatus&&typeof data.monthStatus==='object') monthStatus=data.monthStatus;
       if(data.collapsedMonths&&typeof data.collapsedMonths==='object') collapsedMonths=data.collapsedMonths;
-      if(Array.isArray(data.userCategories)) userCategories=data.userCategories;
+      if(Array.isArray(data.userCategories)) userCategories=sanitizeUserCategories_(data.userCategories);
       if(Array.isArray(data.userCatRules))   userCatRules=data.userCatRules;
       if(data.itemCatMap&&typeof data.itemCatMap==='object') unpackItemCatMapFromSync(data.itemCatMap);
       if(data.itemNotes&&typeof data.itemNotes==='object'&&!Array.isArray(data.itemNotes)) itemNotes=data.itemNotes;
@@ -3026,7 +3026,7 @@ function loadLocal(){
   try{var h=localStorage.getItem('pv4_hist');      if(h) purchHist=JSON.parse(h);}catch(e){}
   try{var ms=localStorage.getItem('pv4_mstatus');  if(ms) monthStatus=JSON.parse(ms);}catch(e){}
   try{var cl=localStorage.getItem('pv4_mcollapse');if(cl) collapsedMonths=JSON.parse(cl);}catch(e){}
-  try{var uc=localStorage.getItem('pv4_custom_categories');if(uc) userCategories=JSON.parse(uc);}catch(e){}
+  try{var uc=localStorage.getItem('pv4_custom_categories');if(uc) userCategories=sanitizeUserCategories_(JSON.parse(uc));}catch(e){}
   try{var ur=localStorage.getItem('pv4_cat_rules');        if(ur) userCatRules=JSON.parse(ur);}catch(e){}
   try{var im=localStorage.getItem('pv4_item_categories');  if(im) unpackItemCatMapFromSync(JSON.parse(im));}catch(e){}
   try{var inotes=localStorage.getItem('pv4_item_notes');   if(inotes) itemNotes=JSON.parse(inotes);}catch(e){}
@@ -6508,15 +6508,42 @@ var gastosMonthFilter = 'all'; // 'all' ou índice do mês
 var gastosCatFilter = 'all';   // 'all' ou catId
 var gastosSearchQuery = '';
 
+/* Categorias personalizadas vêm da nuvem/importação: campos visuais entram em
+   HTML/CSS, então só aceitamos id simples, cor hex e ícone sem caracteres de marcação. */
+function sanitizeUserCategory_(uc){
+  if(!uc || typeof uc !== 'object') return null;
+  var id = String(uc.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  if(!id) id = 'uc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  var name = String(uc.name || 'Categoria').slice(0, 80);
+  var icon = String(uc.icon || '🏷️').replace(/[<>&"'`]/g, '').replace(/[\r\n]/g, ' ').trim().slice(0, 16);
+  if(!icon) icon = '🏷️';
+  var rawColor = String(uc.color || '').trim();
+  var color = /^#[0-9a-fA-F]{3,8}$/.test(rawColor) ? rawColor : '#38bdf8';
+  return { id: id, name: name, icon: icon, color: color };
+}
+
+function sanitizeUserCategories_(list){
+  if(!Array.isArray(list)) return [];
+  var out = [], seen = {};
+  for(var i = 0; i < list.length; i++){
+    var c = sanitizeUserCategory_(list[i]);
+    if(!c || seen[c.id]) continue;
+    seen[c.id] = true;
+    out.push(c);
+  }
+  return out;
+}
+
 function getAllCategories(){
   var map = {};
   for(var i=0; i<DEFAULT_CATEGORIES.length; i++){
     var c = DEFAULT_CATEGORIES[i];
     map[c.id] = { id: c.id, name: c.name, icon: c.icon, color: c.color, isDefault: true };
   }
-  for(var i=0; i<userCategories.length; i++){
-    var uc = userCategories[i];
-    map[uc.id] = { id: uc.id, name: uc.name, icon: uc.icon || '🏷️', color: uc.color || '#38bdf8', isDefault: false };
+  var safeUserCategories = sanitizeUserCategories_(userCategories);
+  for(var i=0; i<safeUserCategories.length; i++){
+    var uc = safeUserCategories[i];
+    map[uc.id] = { id: uc.id, name: uc.name, icon: uc.icon, color: uc.color, isDefault: false };
   }
   var list = [];
   for(var k in map){
@@ -7406,7 +7433,8 @@ function saveNewCategory(){
   var color = colEl ? colEl.value : '#38bdf8';
   var id = 'cat_' + Date.now();
 
-  userCategories.push({ id: id, name: name, icon: icon, color: color });
+  var safeCat = sanitizeUserCategory_({ id: id, name: name, icon: icon, color: color });
+  if(safeCat) userCategories.push(safeCat);
   saveLocal();
   pushToSheets();
   closeCatModal();
